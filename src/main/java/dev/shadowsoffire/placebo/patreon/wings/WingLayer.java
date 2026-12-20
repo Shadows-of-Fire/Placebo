@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Avatar;
@@ -52,8 +53,7 @@ public class WingLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         }
 
         stack.pushPose();
-        stack.translate(0, data.type().yOffset, 0);
-        data.type().model.get().submit(stack, collector, lightCoords, state, data.texture());
+        data.type().model.get().submit(stack, collector, lightCoords, OverlayTexture.NO_OVERLAY, state, data.type(), data.texture());
         stack.popPose();
     }
 
