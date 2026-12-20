@@ -38,7 +38,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.ReloadableServerResources;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -46,8 +45,6 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A Dynamic Registry is a reload listener which acts like a registry. Unlike datapack registries, it can reload.
@@ -508,13 +505,10 @@ public abstract class DynamicRegistry<R> extends SimplePreparableReloadListener<
     }
 
     /**
-     * Sync event handler. Sends the start packet, a content packet for each item, a tag-sync packet
-     * (if any tags are bound), and then the end packet.
+     * Sends the start packet, a content packet for each item, a tag-sync packet (if any tags are bound),
+     * and then the end packet to each of the given players.
      */
-    void sync(OnDatapackSyncEvent e) {
-        ServerPlayer player = e.getPlayer();
-        Consumer<CustomPacketPayload> target = player == null ? PacketDistributor::sendToAllPlayers : payload -> PacketDistributor.sendToPlayer(player, payload);
-
+    void sync(Consumer<CustomPacketPayload> target) {
         target.accept(new DynRegPayloads.Start(this.id));
         this.registry.forEach((k, v) -> {
             target.accept(new DynRegPayloads.Content<>(this.id, k, Either.left(v)));

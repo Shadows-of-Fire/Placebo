@@ -97,5 +97,10 @@ public record TagSyncPayload(Identifier id, Map<Identifier, List<Identifier>> ta
         public String getVersion() {
             return "2";
         }
+
+        @Override
+        public boolean isOptional() {
+            return true;
+        }
     }
 }

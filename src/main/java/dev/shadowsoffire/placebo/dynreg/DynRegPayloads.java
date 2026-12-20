@@ -68,6 +68,11 @@ public class DynRegPayloads {
             public String getVersion() {
                 return "2";
             }
+
+            @Override
+            public boolean isOptional() {
+                return true;
+            }
         }
     }
 
@@ -150,6 +155,11 @@ public class DynRegPayloads {
             public String getVersion() {
                 return "2";
             }
+
+            @Override
+            public boolean isOptional() {
+                return true;
+            }
         }
     }
 
@@ -196,6 +206,11 @@ public class DynRegPayloads {
             @Override
             public String getVersion() {
                 return "2";
+            }
+
+            @Override
+            public boolean isOptional() {
+                return true;
             }
         }
     }

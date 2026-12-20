@@ -10,9 +10,12 @@ import org.jetbrains.annotations.ApiStatus;
 import dev.shadowsoffire.placebo.Placebo;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
@@ -148,6 +151,11 @@ class SyncManagement {
     }
 
     private static void syncAll(OnDatapackSyncEvent e) {
-        SYNC_REGISTRY.values().forEach(r -> r.sync(e));
+        // The sync payloads are optional, and sending one to a client that does not have the channel will throw.
+        List<ServerPlayer> players = e.getRelevantPlayers().filter(p -> p.connection.hasChannel(DynRegPayloads.Start.TYPE)).toList();
+        if (!players.isEmpty()) {
+            Consumer<CustomPacketPayload> target = payload -> players.forEach(player -> PacketDistributor.sendToPlayer(player, payload));
+            SYNC_REGISTRY.values().forEach(r -> r.sync(target));
+        }
     }
 }
