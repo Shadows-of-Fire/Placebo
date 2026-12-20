@@ -1,3 +1,9 @@
+## 10.0.3
+* Fixed the lang key for the Placebo key category.
+* Added a new `WingType`.
+* Made the patreon wing renderer usable for any `LivingEntity`, instead of only players.
+* Fixed Placebo being required on both client and server.
+
 ## 10.0.2
 * Added a generated-id mode to `RandomAttributeModifier`, available through `RandomAttributeModifier#generated` and the factory codecs `RandomAttributeModifier#generatedCodec` / `#constantGeneratedCodec`.
   * The forced-mandatory-IDs of 10.0.1 didn't really work out that well, so making generated IDs a first-class citizen will resolve the same issue.
