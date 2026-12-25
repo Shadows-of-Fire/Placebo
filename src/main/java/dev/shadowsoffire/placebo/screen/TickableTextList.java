@@ -42,7 +42,7 @@ public class TickableTextList {
         this.lineSpacing = font.lineHeight + 3;
     }
 
-    public TickableTextList(Font font, int maxWidth, float lineSpacing, List<RawText> raws) {
+    public TickableTextList(Font font, int maxWidth, int lineSpacing, List<RawText> raws) {
         this.font = font;
         this.maxWidth = maxWidth;
         this.lineSpacing = lineSpacing;
@@ -105,7 +105,7 @@ public class TickableTextList {
         else {
             // Otherwise merge it with the last line in the list.
             tickables.removeLast();
-            Component last = raws.removeLast().text();
+            FormattedText last = raws.removeLast().text();
             this.addLine(FormattedText.composite(last, text), tickRate);
         }
     }
@@ -153,7 +153,7 @@ public class TickableTextList {
                     toRender = FormattedCharSequence.EMPTY;
                 }
 
-                this.font.drawInBatch(seq, x, y + this.lineSpacing * line, color, dropShadow, matrix, buffer, mode, bgColor, packedLight);
+                this.font.drawInBatch(toRender, x, y + this.lineSpacing * lineIndex, color, dropShadow, matrix, buffer, mode, bgColor, packedLight);
 
                 remaining -= lineCount;
                 lineIndex++;
