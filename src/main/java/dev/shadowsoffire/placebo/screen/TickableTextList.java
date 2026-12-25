@@ -2,52 +2,34 @@ package dev.shadowsoffire.placebo.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+
 import org.joml.Matrix4f;
+
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.FormattedCharSink;
 
-
-public final class TickableTextList {
-    private record RawText(Component text, float tickRate) {}
+/**
+ * A list of tickable text. This can be used to populate a terminal-like screen, where each character pops into the screen based on time elapsed.
+ * <p>
+ * This class has full support for styled text, and will automatically break on newlines encoded in the text, as well as based on a set max width.
+ */
+public class TickableTextList {
+    private record RawText(FormattedText text, float tickRate) {}
     private record TickableText(float tickRate, List<FormattedCharSequence> lines, int[] codePointCounts) {}
 
-    private int ticks = 0;
-    private int width = 0;
-    private int maxWidth;
-    private float lineSpacing;
-    private final Font font;
-    private final List<RawText> raws;
-    private final List<TickableText> tickables;
-
-
-    // For reasons I don't understand, the original API accepts texts as FormattedText,
-    // instead of Components. This function is an ad hoc way to force convertion to Components
-    // which only retains bare string if input is not a Component.
-    public Component toComponent(FormattedText text){
-        if (text instanceof Component component) {
-            return component;
-        }
-
-        String bareString = text.getString();
-        return Component.literal(bareString);
-    }
-
-    public TickableText prepare(RawText raw) {
-        List<FormattedCharSequence> lines = font.split(raw.text(), maxWidth);
-        int[] codePointCounts = new int[lines.size()];
-        for (int i = 0; i < lines.size(); i++) {
-            codePointCounts[i] = countCodePoints(lines.get(i));
-        }
-        return new TickableText(raw.tickRate(), lines, codePointCounts);
-    }
-
+    protected int ticks = 0;
+    protected int width = 0;
+    protected int maxWidth;
+    protected int lineSpacing;
+    protected Font font;
+    protected final List<RawText> raws;
+    protected final List<TickableText> tickables;
 
     /**
      * Creates an empty tickable text list with the given font and specified max width.
@@ -72,58 +54,13 @@ public final class TickableTextList {
         }
     }
 
-    private static int countCodePoints(FormattedCharSequence seq) {
-        int[] count = {0};
-        seq.accept((index, style, codePoint) -> {
-            count[0]++;
-            return true;
-        });
-        return count[0];
-    }
-
-    private static FormattedCharSequence limitCodePoints(FormattedCharSequence source, int maxCodePoints) {
-        if (maxCodePoints <= 0) {
-            return FormattedCharSequence.EMPTY;
+    private TickableText prepare(RawText raw) {
+        List<FormattedCharSequence> lines = font.split(raw.text(), maxWidth);
+        int[] codePointCounts = new int[lines.size()];
+        for (int i = 0; i < lines.size(); i++) {
+            codePointCounts[i] = countCodePoints(lines.get(i));
         }
-        return sink -> source.accept(new FormattedCharSink() {
-            private int emitted = 0;
-
-            @Override
-            public boolean accept(int index, Style style, int codePoint) {
-                if (this.emitted >= maxCodePoints) {
-                    return false;
-                }
-                this.emitted++;
-                return sink.accept(index, style, codePoint);
-            }
-        });
-    }
-
-    /**
-     * Calculates the current width. See {@link #getWidth()}.
-     */
-    private int computeWidth() {
-        int width = 0;
-        for (RawText raw : this.raws) {
-            width = Math.clamp(this.font.width(raw.text), width, maxWidth);
-        }
-        return width;
-    }
-
-    /**
-     * Removes all lines of text from this list, and resets the tick counter to zero.
-     */
-    public void clear() {
-        this.raws.clear();
-        this.tickables.clear();
-        this.ticks = 0;
-    }
-
-    /**
-     * Ticks the entire list. Each tick will usually show an additional character, depending on the tick rate of the line.
-     */
-    public void tick() {
-        this.ticks++;
+        return new TickableText(raw.tickRate(), lines, codePointCounts);
     }
 
     /**
@@ -135,8 +72,7 @@ public final class TickableTextList {
      * @param tickRate The number of characters that will appear per tick. A value of 1 is one character/tick.
      */
     public void addLine(FormattedText text, float tickRate) {
-        Component component = toComponent(text);
-        RawText raw = new RawText(component, Math.max(0.01F, tickRate));
+        RawText raw = new RawText(text, Math.max(0.01F, tickRate));
         TickableText tickable = prepare(raw);
 
         this.raws.add(raw);
@@ -184,8 +120,7 @@ public final class TickableTextList {
      * @throws IndexOutOfBoundsException if the index is out of range.
      */
     public void setLine(int index, FormattedText text, float tickRate) {
-        Component component = toComponent(text);
-        RawText raw = new RawText(component, Math.max(0.01F, tickRate));
+        RawText raw = new RawText(text, Math.max(0.01F, tickRate));
         TickableText tickable = prepare(raw);
         this.raws.set(index, raw);
         this.tickables.set(index, tickable);
@@ -198,17 +133,7 @@ public final class TickableTextList {
      * The parameters are the same as
      * {@link Font#drawInBatch(FormattedCharSequence, float, float, int, boolean, Matrix4f, MultiBufferSource, DisplayMode, int, int)}.
      */
-    public void render(
-        float x,
-        float y,
-        int color,
-        boolean dropShadow,
-        Matrix4f matrix,
-        MultiBufferSource buffer,
-        Font.DisplayMode mode,
-        int bgColor,
-        int packedLight
-    ) {
+    public void render(float x, float y, int color, boolean dropShadow, Matrix4f matrix, MultiBufferSource buffer, Font.DisplayMode mode, int bgColor, int packedLight) {
         int lineIndex = 0;
         for (TickableText tickable : this.tickables) {
             int remaining = Math.round(this.ticks * tickable.tickRate());
@@ -228,18 +153,7 @@ public final class TickableTextList {
                     toRender = FormattedCharSequence.EMPTY;
                 }
 
-                this.font.drawInBatch(
-                    toRender,
-                    x,
-                    y + this.lineSpacing * lineIndex,
-                    color,
-                    dropShadow,
-                    matrix,
-                    buffer,
-                    mode,
-                    bgColor,
-                    packedLight
-                );
+                this.font.drawInBatch(seq, x, y + this.lineSpacing * line, color, dropShadow, matrix, buffer, mode, bgColor, packedLight);
 
                 remaining -= lineCount;
                 lineIndex++;
@@ -267,12 +181,12 @@ public final class TickableTextList {
     }
 
     /**
-     * Returns the maximum width of this text list based on the current contents.
-     * <p>
-     * The returned value will never be larger than {@link #getMaxWidth()}.
+     * Removes all lines of text from this list, and resets the tick counter to zero.
      */
-    public int getWidth() {
-        return this.width;
+    public void clear() {
+        this.raws.clear();
+        this.tickables.clear();
+        this.ticks = 0;
     }
 
     /**
@@ -306,14 +220,68 @@ public final class TickableTextList {
     /**
      * Returns the current line spacing. The line spacing is the number of vertical pixels incremented for each line drawn.
      */
-    public float getLineSpacing() {
+    public int getLineSpacing() {
         return lineSpacing;
     }
 
     /**
      * Sets the line spacing.
      */
-    public void setLineSpacing(float lineSpacing) {
+    public void setLineSpacing(int lineSpacing) {
         this.lineSpacing = lineSpacing;
+    }
+
+    /**
+     * Ticks the entire list. Each tick will usually show an additional character, depending on the tick rate of the line.
+     */
+    public void tick() {
+        this.ticks++;
+    }
+
+    /**
+     * Returns the maximum width of this text list based on the current contents.
+     * <p>
+     * The returned value will never be larger than {@link #getMaxWidth()}.
+     */
+    public int getWidth() {
+        return this.width;
+    }
+
+    /**
+     * Calculates the current width. See {@link #getWidth()}.
+     */
+    private int computeWidth() {
+        int width = 0;
+        for (RawText raw : this.raws) {
+            width = Math.clamp(this.font.width(raw.text), width, maxWidth);
+        }
+        return width;
+    }
+
+    private static int countCodePoints(FormattedCharSequence seq) {
+        int[] count = {0};
+        seq.accept((index, style, codePoint) -> {
+            count[0]++;
+            return true;
+        });
+        return count[0];
+    }
+
+    private static FormattedCharSequence limitCodePoints(FormattedCharSequence source, int maxCodePoints) {
+        if (maxCodePoints <= 0) {
+            return FormattedCharSequence.EMPTY;
+        }
+        return sink -> source.accept(new FormattedCharSink() {
+            private int emitted = 0;
+
+            @Override
+            public boolean accept(int index, Style style, int codePoint) {
+                if (this.emitted >= maxCodePoints) {
+                    return false;
+                }
+                this.emitted++;
+                return sink.accept(index, style, codePoint);
+            }
+        });
     }
 }
